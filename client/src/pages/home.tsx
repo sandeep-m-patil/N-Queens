@@ -43,12 +43,12 @@ export default function Home() {
             />
             
             {/* Solution Navigation */}
-            {nQueens.allSolutions && nQueens.allSolutions.length > 1 && (
+            {nQueens.allSolutions && Array.isArray(nQueens.allSolutions) && nQueens.allSolutions.length > 1 && (
               <div className="mt-4 bg-card border border-border rounded-2xl p-4 shadow-lg w-full max-w-lg mx-auto">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-medium text-foreground">Solutions</h3>
                   <span className="text-sm text-muted-foreground">
-                    {nQueens.currentSolutionIndex + 1} of {nQueens.allSolutions.length}
+                    {nQueens.currentSolutionIndex + 1} of {nQueens.allSolutions?.length || 0}
                   </span>
                 </div>
                 
@@ -87,7 +87,7 @@ export default function Home() {
               timeElapsed={nQueens.timeElapsed}
               totalAttempts={nQueens.totalAttempts}
               currentSolutionIndex={nQueens.currentSolutionIndex}
-              totalSolutions={nQueens.allSolutions?.length || 0}
+              totalSolutions={Array.isArray(nQueens.allSolutions) ? nQueens.allSolutions.length : 0}
             />
           </div>
         </div>
