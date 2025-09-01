@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N-Queens Visualizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .controls-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .chessboard-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .chessboard {
+            display: grid;
+            gap: 2px;
+            background: #8B4513;
+            padding: 10px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .chess-cell {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            font-size: 30px;
+            position: relative;
+        }
+
+        .chess-cell.light {
+            background: #f0d9b5;
+        }
+
+        .chess-cell.dark {
+            background: #b58863;
+        }
+
+        .chess-cell.highlight {
+            background: #90EE90 !important;
+            box-shadow: 0 0 15px rgba(144, 238, 144, 0.7);
+        }
+
+        .chess-cell.error {
+            background: #FFB6C1 !important;
+            box-shadow: 0 0 15px rgba(255, 182, 193, 0.7);
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .chess-cell:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .queen {
+            animation: placeQueen 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes placeQueen {
+            0% { transform: scale(0) rotate(180deg); opacity: 0; }
+            60% { transform: scale(1.2) rotate(0deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .slider-container {
+            margin-bottom: 15px;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            margin: 10px 0;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn.secondary {
+            background: #6c757d;
+        }
+
+        .stats-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .solution-nav {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .chess-cell {
+                width: 35px;
+                height: 35px;
+                font-size: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👑 N-Queens Visualizer</h1>
+            <p>Interactive algorithm visualization for the classic N-Queens problem</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Controls Panel -->
+            <div class="controls-panel">
+                <div class="control-group">
+                    <h3>Board Configuration</h3>
+                    <div class="slider-container">
+                        <label>Board Size: <span id="boardSizeValue">8</span></label>
+                        <input type="range" id="boardSize" class="slider" min="4" max="12" value="8">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>Algorithm</h3>
+                    <select id="algorithmMode">
+                        <option value="backtracking">Backtracking</option>
+                        <option value="randomized">Randomized</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <h3>Animation Speed</h3>
+                    <input type="range" id="animationSpeed" class="slider" min="1" max="10" value="5">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #666;">
+                        <span>Slow</span>
+                        <span>Fast</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>Controls</h3>
+                    <button id="startBtn" class="btn">▶️ Start</button>
+                    <button id="pauseBtn" class="btn secondary" disabled>⏸️ Pause</button>
+                    <button id="resetBtn" class="btn secondary">🔄 Reset</button>
+                </div>
+            </div>
+
+            <!-- Chessboard -->
+            <div class="chessboard-container">
+                <div id="chessboard" class="chessboard"></div>
+                
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                
+                <div id="solutionNav" class="solution-nav" style="display: none;">
+                    <p><span id="currentSolution">1</span> of <span id="totalSolutions">1</span> solutions</p>
+                    <button id="prevSolution" class="btn secondary">← Previous</button>
+                    <button id="nextSolution" class="btn secondary">Next →</button>
+                </div>
+            </div>
+
+            <!-- Stats Panel -->
+            <div class="stats-panel">
+                <div class="control-group">
+                    <h3>Statistics</h3>
+                    
+                    <div class="stat-item">
+                        <div class="stat-value" id="solutionsCount">0</div>
+                        <div class="stat-label">Solutions Found</div>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <div class="stat-value" id="timeElapsed">0.0s</div>
+                        <div class="stat-label">Time Elapsed</div>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <div class="stat-value" id="currentStep">0</div>
+                        <div class="stat-label">Current Step</div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>Algorithm Info</h3>
+                    <div class="stat-item">
+                        <p style="font-size: 0.9rem; color: #666;" id="algorithmDescription">
+                            Choose an algorithm and click start to begin visualization.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class NQueensVisualizer {
+            constructor() {
+                this.boardSize = 8;
+                this.queens = [];
+                this.allSolutions = [];
+                this.currentSolutionIndex = 0;
+                this.isRunning = false;
+                this.isPaused = false;
+                this.animationSpeed = 5;
+                this.algorithmMode = 'backtracking';
+                this.startTime = null;
+                this.currentStep = 0;
+                
+                this.initElements();
+                this.bindEvents();
+                this.renderBoard();
+                this.updateStats();
+            }
+
+            initElements() {
+                this.elements = {
+                    boardSizeSlider: document.getElementById('boardSize'),
+                    boardSizeValue: document.getElementById('boardSizeValue'),
+                    algorithmSelect: document.getElementById('algorithmMode'),
+                    animationSpeedSlider: document.getElementById('animationSpeed'),
+                    startBtn: document.getElementById('startBtn'),
+                    pauseBtn: document.getElementById('pauseBtn'),
+                    resetBtn: document.getElementById('resetBtn'),
+                    chessboard: document.getElementById('chessboard'),
+                    progressFill: document.getElementById('progressFill'),
+                    solutionNav: document.getElementById('solutionNav'),
+                    currentSolution: document.getElementById('currentSolution'),
+                    totalSolutions: document.getElementById('totalSolutions'),
+                    prevSolutionBtn: document.getElementById('prevSolution'),
+                    nextSolutionBtn: document.getElementById('nextSolution'),
+                    solutionsCount: document.getElementById('solutionsCount'),
+                    timeElapsed: document.getElementById('timeElapsed'),
+                    currentStepElement: document.getElementById('currentStep'),
+                    algorithmDescription: document.getElementById('algorithmDescription')
+                };
+            }
+
+            bindEvents() {
+                this.elements.boardSizeSlider.addEventListener('input', (e) => {
+                    this.boardSize = parseInt(e.target.value);
+                    this.elements.boardSizeValue.textContent = this.boardSize;
+                    this.reset();
+                });
+
+                this.elements.algorithmSelect.addEventListener('change', (e) => {
+                    this.algorithmMode = e.target.value;
+                    this.updateAlgorithmDescription();
+                });
+
+                this.elements.animationSpeedSlider.addEventListener('input', (e) => {
+                    this.animationSpeed = parseInt(e.target.value);
+                });
+
+                this.elements.startBtn.addEventListener('click', () => this.start());
+                this.elements.pauseBtn.addEventListener('click', () => this.togglePause());
+                this.elements.resetBtn.addEventListener('click', () => this.reset());
+                
+                this.elements.prevSolutionBtn.addEventListener('click', () => this.previousSolution());
+                this.elements.nextSolutionBtn.addEventListener('click', () => this.nextSolution());
+            }
+
+            updateAlgorithmDescription() {
+                const descriptions = {
+                    backtracking: 'Systematically explores all possibilities, backtracking when conflicts arise. Finds ALL solutions.',
+                    randomized: 'Uses random placement with conflict resolution for faster single solutions.'
+                };
+                this.elements.algorithmDescription.textContent = descriptions[this.algorithmMode];
+            }
+
+            renderBoard() {
+                const board = this.elements.chessboard;
+                board.innerHTML = '';
+                board.style.gridTemplateColumns = `repeat(${this.boardSize}, 1fr)`;
+                board.style.gridTemplateRows = `repeat(${this.boardSize}, 1fr)`;
+
+                for (let row = 0; row < this.boardSize; row++) {
+                    for (let col = 0; col < this.boardSize; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = `chess-cell ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                        cell.dataset.row = row;
+                        cell.dataset.col = col;
+                        cell.addEventListener('click', () => this.toggleQueen(row, col));
+                        board.appendChild(cell);
+                    }
+                }
+
+                this.renderQueens();
+            }
+
+            renderQueens() {
+                const cells = this.elements.chessboard.querySelectorAll('.chess-cell');
+                cells.forEach(cell => {
+                    const row = parseInt(cell.dataset.row);
+                    const col = parseInt(cell.dataset.col);
+                    const hasQueen = this.queens.some(q => q.row === row && q.col === col);
+                    
+                    if (hasQueen && !cell.querySelector('.queen')) {
+                        const queen = document.createElement('div');
+                        queen.textContent = '♛';
+                        queen.className = 'queen';
+                        queen.style.color = '#2c3e50';
+                        queen.style.textShadow = '2px 2px 4px rgba(0,0,0,0.3)';
+                        cell.appendChild(queen);
+                    } else if (!hasQueen && cell.querySelector('.queen')) {
+                        cell.removeChild(cell.querySelector('.queen'));
+                    }
+                });
+            }
+
+            toggleQueen(row, col) {
+                if (this.isRunning) return;
+
+                const existingIndex = this.queens.findIndex(q => q.row === row && q.col === col);
+                if (existingIndex >= 0) {
+                    this.queens.splice(existingIndex, 1);
+                } else if (this.isValidPlacement(row, col)) {
+                    this.queens.push({ row, col });
+                } else {
+                    this.showError(row, col);
+                }
+                this.renderQueens();
+            }
+
+            isValidPlacement(row, col) {
+                return !this.queens.some(queen => {
+                    return queen.row === row || 
+                           queen.col === col || 
+                           Math.abs(queen.row - row) === Math.abs(queen.col - col);
+                });
+            }
+
+            showError(row, col) {
+                const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                cell.classList.add('error');
+                setTimeout(() => cell.classList.remove('error'), 500);
+            }
+
+            showHighlight(row, col) {
+                const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                cell.classList.add('highlight');
+                setTimeout(() => cell.classList.remove('highlight'), 1000);
+            }
+
+            async start() {
+                this.isRunning = true;
+                this.isPaused = false;
+                this.queens = [];
+                this.allSolutions = [];
+                this.currentSolutionIndex = 0;
+                this.currentStep = 0;
+                this.startTime = Date.now();
+                
+                this.elements.startBtn.disabled = true;
+                this.elements.pauseBtn.disabled = false;
+                this.elements.solutionNav.style.display = 'none';
+                
+                this.renderBoard();
+                this.startTimer();
+
+                try {
+                    if (this.algorithmMode === 'backtracking') {
+                        await this.solveBacktracking([], 0);
+                    } else {
+                        await this.solveRandomized();
+                    }
+
+                    if (this.allSolutions.length > 0) {
+                        this.queens = [...this.allSolutions[0]];
+                        this.renderQueens();
+                        if (this.allSolutions.length > 1) {
+                            this.elements.solutionNav.style.display = 'block';
+                            this.updateSolutionNav();
+                        }
+                    }
+                } catch (error) {
+                    console.error('Algorithm error:', error);
+                }
+
+                this.isRunning = false;
+                this.elements.startBtn.disabled = false;
+                this.elements.pauseBtn.disabled = true;
+                this.stopTimer();
+            }
+
+            async solveBacktracking(currentQueens, row) {
+                if (this.isPaused) return;
+
+                if (row === this.boardSize) {
+                    this.allSolutions.push([...currentQueens]);
+                    this.updateStats();
+                    return;
+                }
+
+                for (let col = 0; col < this.boardSize; col++) {
+                    if (this.isPaused) return;
+
+                    if (this.isValidPlacementArray(currentQueens, row, col)) {
+                        const newQueens = [...currentQueens, { row, col }];
+                        
+                        this.queens = [...newQueens];
+                        this.showHighlight(row, col);
+                        this.renderQueens();
+                        this.currentStep++;
+                        this.updateProgress();
+                        
+                        await this.delay();
+                        await this.solveBacktracking(newQueens, row + 1);
+                    } else {
+                        this.showError(row, col);
+                        await this.delay(200);
+                    }
+                }
+            }
+
+            isValidPlacementArray(queens, row, col) {
+                return !queens.some(queen => {
+                    return queen.row === row || 
+                           queen.col === col || 
+                           Math.abs(queen.row - row) === Math.abs(queen.col - col);
+                });
+            }
+
+            async solveRandomized() {
+                const maxAttempts = 10000;
+                let attempts = 0;
+
+                while (attempts < maxAttempts && !this.isPaused) {
+                    const solution = [];
+                    let success = true;
+
+                    for (let row = 0; row < this.boardSize; row++) {
+                        if (this.isPaused) return;
+
+                        const validCols = [];
+                        for (let col = 0; col < this.boardSize; col++) {
+                            if (this.isValidPlacementArray(solution, row, col)) {
+                                validCols.push(col);
+                            }
+                        }
+
+                        if (validCols.length === 0) {
+                            success = false;
+                            break;
+                        }
+
+                        const randomCol = validCols[Math.floor(Math.random() * validCols.length)];
+                        solution.push({ row, col: randomCol });
+                        
+                        this.queens = [...solution];
+                        this.showHighlight(row, randomCol);
+                        this.renderQueens();
+                        this.currentStep++;
+                        this.updateProgress();
+                        
+                        await this.delay();
+                    }
+
+                    if (success) {
+                        this.allSolutions.push(solution);
+                        this.updateStats();
+                        return;
+                    }
+
+                    attempts++;
+                    this.queens = [];
+                    this.renderQueens();
+                    await this.delay(100);
+                }
+            }
+
+            delay(ms = null) {
+                const speed = ms || (1100 - this.animationSpeed * 100);
+                return new Promise(resolve => setTimeout(resolve, speed));
+            }
+
+            togglePause() {
+                this.isPaused = !this.isPaused;
+                this.elements.pauseBtn.textContent = this.isPaused ? '▶️ Resume' : '⏸️ Pause';
+            }
+
+            reset() {
+                this.isRunning = false;
+                this.isPaused = false;
+                this.queens = [];
+                this.allSolutions = [];
+                this.currentSolutionIndex = 0;
+                this.currentStep = 0;
+                this.startTime = null;
+                
+                this.elements.startBtn.disabled = false;
+                this.elements.pauseBtn.disabled = true;
+                this.elements.pauseBtn.textContent = '⏸️ Pause';
+                this.elements.solutionNav.style.display = 'none';
+                
+                this.renderBoard();
+                this.updateStats();
+                this.updateProgress();
+                this.stopTimer();
+            }
+
+            previousSolution() {
+                if (this.allSolutions.length > 1) {
+                    this.currentSolutionIndex = (this.currentSolutionIndex - 1 + this.allSolutions.length) % this.allSolutions.length;
+                    this.queens = [...this.allSolutions[this.currentSolutionIndex]];
+                    this.renderQueens();
+                    this.updateSolutionNav();
+                }
+            }
+
+            nextSolution() {
+                if (this.allSolutions.length > 1) {
+                    this.currentSolutionIndex = (this.currentSolutionIndex + 1) % this.allSolutions.length;
+                    this.queens = [...this.allSolutions[this.currentSolutionIndex]];
+                    this.renderQueens();
+                    this.updateSolutionNav();
+                }
+            }
+
+            updateSolutionNav() {
+                this.elements.currentSolution.textContent = this.currentSolutionIndex + 1;
+                this.elements.totalSolutions.textContent = this.allSolutions.length;
+            }
+
+            updateProgress() {
+                const progress = (this.queens.length / this.boardSize) * 100;
+                this.elements.progressFill.style.width = `${progress}%`;
+            }
+
+            updateStats() {
+                this.elements.solutionsCount.textContent = this.allSolutions.length;
+                this.elements.currentStepElement.textContent = this.currentStep.toLocaleString();
+            }
+
+            startTimer() {
+                this.timerInterval = setInterval(() => {
+                    if (this.startTime && !this.isPaused) {
+                        const elapsed = (Date.now() - this.startTime) / 1000;
+                        this.elements.timeElapsed.textContent = `${elapsed.toFixed(1)}s`;
+                    }
+                }, 100);
+            }
+
+            stopTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+            }
+        }
+
+        // Initialize the visualizer when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const visualizer = new NQueensVisualizer();
+            visualizer.updateAlgorithmDescription();
+        });
+    </script>
+</body>
+</html>
