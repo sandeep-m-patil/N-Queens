@@ -34,7 +34,7 @@ function ChessCell({
   const isLight = (row + col) % 2 === 0;
   
   const cellClass = cn(
-    "relative flex items-center justify-center transition-all duration-300 hover:shadow-lg cursor-pointer rounded-sm",
+    "relative flex items-center justify-center transition-all duration-300 hover:shadow-lg cursor-pointer rounded-sm w-full aspect-square min-h-8 min-w-8",
     {
       "chess-light": isLight && !isHighlighted,
       "chess-dark": !isLight && !isHighlighted,
