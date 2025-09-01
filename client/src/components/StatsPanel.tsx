@@ -9,6 +9,8 @@ interface StatsPanelProps {
   solutionsFound: number;
   timeElapsed: number;
   totalAttempts: number;
+  currentSolutionIndex?: number;
+  totalSolutions?: number;
 }
 
 export function StatsPanel({
@@ -18,6 +20,8 @@ export function StatsPanel({
   solutionsFound,
   timeElapsed,
   totalAttempts,
+  currentSolutionIndex = 0,
+  totalSolutions = 0,
 }: StatsPanelProps) {
   const getAlgorithmDescription = (mode: AlgorithmMode) => {
     switch (mode) {
@@ -109,6 +113,11 @@ export function StatsPanel({
             <div className="text-2xl font-bold text-foreground" data-testid="text-solutions-found">
               {solutionsFound}
             </div>
+            {totalSolutions > 1 && (
+              <div className="text-xs text-muted-foreground mt-1">
+                Viewing: {currentSolutionIndex + 1} of {totalSolutions}
+              </div>
+            )}
           </div>
 
           <div className="bg-muted rounded-xl p-4">

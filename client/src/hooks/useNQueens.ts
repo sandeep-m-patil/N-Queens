@@ -21,6 +21,8 @@ export interface NQueensState {
   animationSpeed: number;
   highlightedCells: { row: number; col: number; type: 'highlight' | 'error' }[];
   progress: number;
+  allSolutions: Queen[][];
+  currentSolutionIndex: number;
 }
 
 export function useNQueens() {
@@ -36,6 +38,8 @@ export function useNQueens() {
     animationSpeed: 5,
     highlightedCells: [],
     progress: 0,
+    allSolutions: [],
+    currentSolutionIndex: 0,
   });
 
   const startTimeRef = useRef<number | null>(null);
@@ -62,41 +66,41 @@ export function useNQueens() {
     return `queen-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   }, []);
 
-  // Backtracking algorithm
+  // Backtracking algorithm to find all solutions
   const solveBacktracking = useCallback(async (
     currentQueens: Queen[],
     currentRow: number,
-    onStep: (queens: Queen[], highlights: { row: number; col: number; type: 'highlight' | 'error' }[]) => Promise<void>
-  ): Promise<Queen[] | null> => {
+    solutions: Queen[][],
+    onStep: (queens: Queen[], highlights: { row: number; col: number; type: 'highlight' | 'error' }[], solutionsCount: number) => Promise<void>
+  ): Promise<void> => {
     if (currentRow === state.boardSize) {
-      return currentQueens; // Solution found
+      // Solution found - add to solutions array
+      const solutionCopy = currentQueens.map(q => ({ ...q, id: generateQueenId() }));
+      solutions.push(solutionCopy);
+      await onStep(currentQueens, [{ row: currentRow - 1, col: currentQueens[currentRow - 1].col, type: 'highlight' }], solutions.length);
+      return;
     }
 
     for (let col = 0; col < state.boardSize; col++) {
       if (state.status === "paused") {
-        return null;
+        return;
       }
 
       const newQueen: Queen = { row: currentRow, col, id: generateQueenId() };
       
       if (isValidPlacement(currentQueens, currentRow, col)) {
         const newQueens = [...currentQueens, newQueen];
-        await onStep(newQueens, [{ row: currentRow, col, type: 'highlight' }]);
+        await onStep(newQueens, [{ row: currentRow, col, type: 'highlight' }], solutions.length);
         
-        const result = await solveBacktracking(newQueens, currentRow + 1, onStep);
-        if (result) {
-          return result;
-        }
+        await solveBacktracking(newQueens, currentRow + 1, solutions, onStep);
         
         // Backtrack - remove queen with animation
-        await onStep(currentQueens, [{ row: currentRow, col, type: 'error' }]);
+        await onStep(currentQueens, [{ row: currentRow, col, type: 'error' }], solutions.length);
       } else {
         // Invalid placement
-        await onStep(currentQueens, [{ row: currentRow, col, type: 'error' }]);
+        await onStep(currentQueens, [{ row: currentRow, col, type: 'error' }], solutions.length);
       }
     }
-
-    return null; // No solution found
   }, [state.boardSize, state.status, isValidPlacement, generateQueenId]);
 
   // Randomized algorithm
@@ -148,7 +152,8 @@ export function useNQueens() {
   // Step function with animation delay
   const stepWithDelay = useCallback(async (
     queens: Queen[],
-    highlights: { row: number; col: number; type: 'highlight' | 'error' }[]
+    highlights: { row: number; col: number; type: 'highlight' | 'error' }[],
+    solutionsCount: number = 0
   ): Promise<void> => {
     return new Promise((resolve) => {
       setState(prev => ({
@@ -157,6 +162,7 @@ export function useNQueens() {
         highlightedCells: highlights,
         currentStep: prev.currentStep + 1,
         progress: (queens.length / prev.boardSize) * 100,
+        solutionsFound: solutionsCount,
       }));
 
       const delay = 1100 - (state.animationSpeed * 100); // Speed 1-10 maps to 1000ms-100ms
@@ -177,6 +183,8 @@ export function useNQueens() {
       status: "running",
       highlightedCells: [],
       progress: 0,
+      allSolutions: [],
+      currentSolutionIndex: 0,
     }));
 
     startTimeRef.current = Date.now();
@@ -189,32 +197,36 @@ export function useNQueens() {
       }
     }, 100);
 
-    let solution: Queen[] | null = null;
+    const allSolutions: Queen[][] = [];
 
     try {
-      if (state.algorithmMode === "backtracking") {
-        solution = await solveBacktracking([], 0, stepWithDelay);
+      if (state.algorithmMode === "backtracking" || state.algorithmMode === "step-by-step") {
+        await solveBacktracking([], 0, allSolutions, stepWithDelay);
       } else if (state.algorithmMode === "randomized") {
-        solution = await solveRandomized(stepWithDelay);
-      } else {
-        // Step-by-step is the same as backtracking but with more detailed steps
-        solution = await solveBacktracking([], 0, stepWithDelay);
+        // For randomized, we'll just find one solution for now
+        const solution = await solveRandomized(stepWithDelay);
+        if (solution) {
+          allSolutions.push(solution);
+        }
       }
 
-      if (solution && state.status !== "paused") {
+      if (allSolutions.length > 0 && state.status !== "paused") {
         setState(prev => ({
           ...prev,
           status: "completed",
-          solutionsFound: 1,
-          queens: solution || [],
+          solutionsFound: allSolutions.length,
+          queens: allSolutions[0] || [],
           highlightedCells: [],
           progress: 100,
+          allSolutions: allSolutions,
+          currentSolutionIndex: 0,
         }));
       } else if (state.status !== "paused") {
         setState(prev => ({
           ...prev,
           status: "failed",
           highlightedCells: [],
+          allSolutions: [],
         }));
       }
     } catch (error) {
@@ -222,6 +234,7 @@ export function useNQueens() {
         ...prev,
         status: "failed",
         highlightedCells: [],
+        allSolutions: [],
       }));
     }
 
@@ -265,6 +278,8 @@ export function useNQueens() {
       status: "idle",
       highlightedCells: [],
       progress: 0,
+      allSolutions: [],
+      currentSolutionIndex: 0,
     }));
 
     startTimeRef.current = null;
@@ -319,6 +334,41 @@ export function useNQueens() {
     }, 500);
   }, [state.status, isValidPlacement, generateQueenId]);
 
+  // Navigation between solutions
+  const nextSolution = useCallback(() => {
+    if (state.allSolutions.length > 1) {
+      const nextIndex = (state.currentSolutionIndex + 1) % state.allSolutions.length;
+      setState(prev => ({
+        ...prev,
+        currentSolutionIndex: nextIndex,
+        queens: prev.allSolutions[nextIndex] || [],
+      }));
+    }
+  }, [state.allSolutions.length, state.currentSolutionIndex]);
+
+  const previousSolution = useCallback(() => {
+    if (state.allSolutions.length > 1) {
+      const prevIndex = state.currentSolutionIndex === 0 
+        ? state.allSolutions.length - 1 
+        : state.currentSolutionIndex - 1;
+      setState(prev => ({
+        ...prev,
+        currentSolutionIndex: prevIndex,
+        queens: prev.allSolutions[prevIndex] || [],
+      }));
+    }
+  }, [state.allSolutions.length, state.currentSolutionIndex]);
+
+  const goToSolution = useCallback((index: number) => {
+    if (index >= 0 && index < state.allSolutions.length) {
+      setState(prev => ({
+        ...prev,
+        currentSolutionIndex: index,
+        queens: prev.allSolutions[index] || [],
+      }));
+    }
+  }, [state.allSolutions.length]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -340,6 +390,9 @@ export function useNQueens() {
     setAlgorithmMode,
     setAnimationSpeed,
     toggleQueenAt,
+    nextSolution,
+    previousSolution,
+    goToSolution,
     isValidPlacement: (row: number, col: number) => isValidPlacement(state.queens, row, col),
   };
 }

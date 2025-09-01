@@ -41,6 +41,40 @@ export default function Home() {
               onCellClick={nQueens.toggleQueenAt}
               progress={nQueens.progress}
             />
+            
+            {/* Solution Navigation */}
+            {nQueens.allSolutions && nQueens.allSolutions.length > 1 && (
+              <div className="mt-4 bg-card border border-border rounded-2xl p-4 shadow-lg w-full max-w-lg mx-auto">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-medium text-foreground">Solutions</h3>
+                  <span className="text-sm text-muted-foreground">
+                    {nQueens.currentSolutionIndex + 1} of {nQueens.allSolutions.length}
+                  </span>
+                </div>
+                
+                <div className="flex items-center justify-center space-x-3 mt-3">
+                  <button
+                    onClick={nQueens.previousSolution}
+                    className="px-3 py-1 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors"
+                    data-testid="button-previous-solution"
+                  >
+                    ← Previous
+                  </button>
+                  
+                  <span className="text-sm font-medium min-w-16 text-center">
+                    Solution {nQueens.currentSolutionIndex + 1}
+                  </span>
+                  
+                  <button
+                    onClick={nQueens.nextSolution}
+                    className="px-3 py-1 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors"
+                    data-testid="button-next-solution"
+                  >
+                    Next →
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Stats Panel */}
@@ -52,6 +86,8 @@ export default function Home() {
               solutionsFound={nQueens.solutionsFound}
               timeElapsed={nQueens.timeElapsed}
               totalAttempts={nQueens.totalAttempts}
+              currentSolutionIndex={nQueens.currentSolutionIndex}
+              totalSolutions={nQueens.allSolutions?.length || 0}
             />
           </div>
         </div>
